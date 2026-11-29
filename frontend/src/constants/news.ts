@@ -148,7 +148,8 @@ export const FINANCE_CATEGORY_META: Record<string, CategoryMeta> = {
   cls: {
     label: '财联社',
     subtitle: '财联社',
-    icon: '/logo/cls.png',
+    // 带版本号，避免 Cloudflare 继续返回旧图标缓存
+    icon: '/logo/cls.png?v=2',
     belong_to: [NavType.Finance],
   },
   xueqiu: {
@@ -160,12 +161,19 @@ export const FINANCE_CATEGORY_META: Record<string, CategoryMeta> = {
   '36kr': {
     label: '36氪',
     subtitle: '36氪',
-    icon: '/logo/36kr.ico',
+    icon: '/logo/36kr.png?v=2',
     belong_to: [NavType.Finance],
   },
 }
 
-export const CATEGORY_META: Record<string, CategoryMeta> = {
+// 图标以 / 开头时按 Vite base 拼前缀，保证部署在子路径（/ai-rss-web/）下也能加载
+const withBase = (path: string) =>
+  path.startsWith('/') ? `${import.meta.env.BASE_URL.replace(/\/$/, '')}${path}` : path
+
+/** 分类缺图时的兜底图标 */
+export const FALLBACK_ICON = withBase('/favicon.svg')
+
+const RAW_CATEGORY_META: Record<string, CategoryMeta> = {
   ...AI_CATEGORY_META,
   ...COMMUNITY_CATEGORY_META,
   ...BLOG_CATEGORY_META,
@@ -173,5 +181,12 @@ export const CATEGORY_META: Record<string, CategoryMeta> = {
   ...OUTER_NEWS_CATEGORY_META,
   ...FINANCE_CATEGORY_META,
 }
+
+export const CATEGORY_META: Record<string, CategoryMeta> = Object.fromEntries(
+  Object.entries(RAW_CATEGORY_META).map(([key, meta]) => [
+    key,
+    { ...meta, icon: withBase(meta.icon) },
+  ]),
+)
 
 export const SORT_CATEGORY_KEYS = Object.keys(CATEGORY_META)
