@@ -63,6 +63,24 @@ export const COMMUNITY_CATEGORY_META: Record<string, CategoryMeta> = {
     icon: '/logo/hupu.ico',
     belong_to: [NavType.Community],
   },
+  juejin: {
+    label: '掘金',
+    subtitle: '掘金',
+    icon: '/logo/juejin.png',
+    belong_to: [NavType.Community],
+  },
+  sspai: {
+    label: '少数派',
+    subtitle: '少数派',
+    icon: '/logo/sspai.ico',
+    belong_to: [NavType.Community],
+  },
+  oschina: {
+    label: '开源中国资讯',
+    subtitle: '开源中国',
+    icon: '/logo/oschina.ico',
+    belong_to: [NavType.Community],
+  },
 }
 
 // Blog 分类元信息
