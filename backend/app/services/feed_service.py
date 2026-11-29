@@ -4,7 +4,7 @@ import requests
 from bs4 import BeautifulSoup
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timedelta
-from time import strftime
+from time import sleep, strftime
 from urllib.parse import urljoin
 
 # 部分源会对默认 UA 返回 403 或 HTML 页面，统一带浏览器 UA
@@ -13,6 +13,28 @@ REQUEST_UA = (
     "(KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36"
 )
 REQUEST_TIMEOUT = 20
+
+
+def _request(method: str, url: str, **kwargs) -> requests.Response:
+    """
+    统一发请求：带 UA、超时，并对偶发的连接/TLS 错误重试一次。
+    """
+    kwargs.setdefault("timeout", REQUEST_TIMEOUT)
+    headers = {"User-Agent": REQUEST_UA, **kwargs.pop("headers", {})}
+
+    last_error: Exception | None = None
+    for attempt in range(2):
+        try:
+            response = requests.request(method, url, headers=headers, **kwargs)
+            response.raise_for_status()
+            return response
+        except Exception as exc:
+            last_error = exc
+            if attempt == 0:
+                sleep(1)
+
+    assert last_error is not None
+    raise last_error
 
 
 def _normalize_bbs_time(text: str, now: datetime) -> str:
@@ -50,10 +72,7 @@ def _parse_hupu_bbs(feed_item: dict, max_entries: int = 10) -> list[dict]:
     feed_name = feed_item.get("name", feed_category)
 
     try:
-        response = requests.get(
-            feed_url, timeout=REQUEST_TIMEOUT, headers={"User-Agent": REQUEST_UA}
-        )
-        response.raise_for_status()
+        response = _request("get", feed_url)
     except Exception as exc:
         print(f"[feed] {feed_name}（{feed_category}）请求失败：{exc}")
         return []
@@ -88,6 +107,69 @@ def _parse_hupu_bbs(feed_item: dict, max_entries: int = 10) -> list[dict]:
     return result
 
 
+def _parse_juejin_api(feed_item: dict, max_entries: int = 10) -> list[dict]:
+    """
+    掘金官网的 /rss 和页面都会对机房 IP 返回反爬页面，改用官方推荐接口（JSON）。
+    """
+    feed_url = feed_item.get("url", "")
+    feed_category = feed_item.get("category", "juejin")
+    feed_name = feed_item.get("name", feed_category)
+
+    payload = {
+        "id_type": 2,
+        "client_type": 2608,
+        "sort_type": 200,
+        "cursor": "0",
+        "limit": max_entries,
+    }
+
+    try:
+        response = _request(
+            "post",
+            feed_url,
+            json=payload,
+            headers={"Content-Type": "application/json", "Referer": "https://juejin.cn/"},
+        )
+        data = response.json()
+    except Exception as exc:
+        print(f"[feed] {feed_name}（{feed_category}）请求失败：{exc}")
+        return []
+
+    result: list[dict] = []
+    for item in data.get("data", []):
+        article = (item.get("item_info") or {}).get("article_info") or {}
+        article_id = article.get("article_id")
+        title = article.get("title")
+        if not article_id or not title:
+            # 广告/沸点等非文章条目直接跳过
+            continue
+
+        # 接口里 ctime 有时是字符串，统一转成时间戳
+        try:
+            ctime = int(article.get("ctime") or 0)
+        except (TypeError, ValueError):
+            ctime = 0
+        published_time = datetime.fromtimestamp(ctime).strftime("%Y-%m-%d %H:%M:%S") if ctime else ""
+
+        result.append(
+            {
+                "category": feed_category,
+                "title": title,
+                "link": f"https://juejin.cn/post/{article_id}",
+                "published_time": published_time,
+                "raw_content": (article.get("brief_content") or "")[:500],
+            }
+        )
+
+        if len(result) >= max_entries:
+            break
+
+    if not result:
+        print(f"[feed] {feed_name}（{feed_category}）未解析到条目：HTTP {response.status_code}")
+
+    return result
+
+
 def _parse_rss(feed_item: dict, max_entries: int = 10) -> list[dict]:
     feed_url = feed_item.get("url")
     feed_category = feed_item.get("category", "")
@@ -98,12 +180,7 @@ def _parse_rss(feed_item: dict, max_entries: int = 10) -> list[dict]:
 
     # 自己发请求，便于控制超时与 UA；feedparser 里的 url 读取没有超时
     try:
-        response = requests.get(
-            feed_url,
-            timeout=REQUEST_TIMEOUT,
-            headers={"User-Agent": REQUEST_UA},
-        )
-        response.raise_for_status()
+        response = _request("get", feed_url)
     except Exception as exc:
         print(f"[feed] {feed_name}（{feed_category}）请求失败：{exc}")
         return []
@@ -142,8 +219,11 @@ def _parse_rss(feed_item: dict, max_entries: int = 10) -> list[dict]:
 
 
 def _parse_one_feed(feed_item: dict, max_entries: int = 10) -> list[dict]:
-    if feed_item.get("type") == "hupu_bbs":
+    feed_type = feed_item.get("type")
+    if feed_type == "hupu_bbs":
         return _parse_hupu_bbs(feed_item, max_entries)
+    if feed_type == "juejin_api":
+        return _parse_juejin_api(feed_item, max_entries)
     return _parse_rss(feed_item, max_entries)
 
 
