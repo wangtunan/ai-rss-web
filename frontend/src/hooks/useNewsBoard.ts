@@ -1,6 +1,6 @@
 import { computed, ref } from 'vue'
 
-import { CATEGORY_META, SORT_CATEGORY_KEYS } from '@/constants/news'
+import { CATEGORY_META, FALLBACK_ICON, SORT_CATEGORY_KEYS } from '@/constants/news'
 import type { NavType } from '@/types/nav'
 
 export type CategoryCardConfig = {
@@ -20,7 +20,7 @@ export const useNewsBoard = () => {
       const meta = CATEGORY_META[key] ?? {
         label: key.replaceAll('_', ' '),
         subtitle: 'News Feed',
-        icon: '/vite.svg',
+        icon: FALLBACK_ICON,
       }
       return {
         key,

@@ -43,7 +43,7 @@
   import NewsTags from '@/components/NewsTags/index.vue'
 
   import type { NewsItem } from '@/types/news'
-  import { CATEGORY_META } from '@/constants/news'
+  import { CATEGORY_META, FALLBACK_ICON } from '@/constants/news'
 
   interface IProps {
     /** 资讯数据 */
@@ -54,7 +54,7 @@
 
   const props = defineProps<IProps>()
 
-  const sourceIcon = CATEGORY_META[props.item.category]?.icon ?? '/vite.svg'
+  const sourceIcon = CATEGORY_META[props.item.category]?.icon ?? FALLBACK_ICON
 </script>
 
 <style scoped src="./index.scss" lang="scss"></style>
