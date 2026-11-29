@@ -1,0 +1,25 @@
+# 前端构建 + 运行时镜像：构建产物内置到镜像，/data/news 由宿主目录挂载覆盖
+FROM node:22-alpine AS build
+
+RUN corepack enable
+
+WORKDIR /repo
+COPY . .
+
+ARG VITE_BASE_PATH=/
+ARG VITE_DATA_MODE=static
+ARG VITE_STATIC_NEWS_LIST_BASE_URL=/data/news
+ENV VITE_BASE_PATH=$VITE_BASE_PATH \
+    VITE_DATA_MODE=$VITE_DATA_MODE \
+    VITE_STATIC_NEWS_LIST_BASE_URL=$VITE_STATIC_NEWS_LIST_BASE_URL
+
+RUN pnpm install --frozen-lockfile \
+    && pnpm --filter @ai-rss/schema build \
+    && pnpm --filter frontend build-only
+
+FROM nginx:1.26-alpine AS runtime
+
+COPY deploy/nginx.container.conf /etc/nginx/conf.d/default.conf
+COPY --from=build /repo/frontend/dist /usr/share/nginx/html
+
+EXPOSE 80

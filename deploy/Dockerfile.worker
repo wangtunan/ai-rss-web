@@ -1,0 +1,21 @@
+# 后端抓取任务镜像：启动后先跑迁移，再按间隔循环「抓取 -> 入库 -> 导出 JSON」
+FROM python:3.11-slim
+
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    TZ=Asia/Shanghai
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends tzdata ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app/backend
+
+COPY backend/requirements.txt ./
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY backend/ ./
+COPY deploy/worker.sh /usr/local/bin/worker.sh
+RUN chmod +x /usr/local/bin/worker.sh
+
+CMD ["/usr/local/bin/worker.sh"]

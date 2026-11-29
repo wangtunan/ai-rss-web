@@ -1,4 +1,5 @@
 import json
+import os
 
 from datetime import date, datetime
 from pathlib import Path
@@ -6,8 +7,15 @@ from sqlalchemy.orm import Session
 from time import perf_counter
 from typing import Sequence
 
+from app.db.models import NewsItem
 from app.db.session import SessionLocal
-from app.repositories.news_repository import delete_old_news_items, get_existing_links, save_news_items
+from app.repositories.news_repository import (
+    delete_old_news_items,
+    get_existing_links,
+    list_news_categories,
+    list_recent_news_items,
+    save_news_items,
+)
 from app.services.feed_service import parse_feeds
 from app.services.source_loader import load_sources
 from app.services.summarize_service import summary_entries
@@ -17,6 +25,16 @@ CURATED_LIMIT = 20
 
 def _project_root() -> Path:
     return Path(__file__).resolve().parents[3]
+
+
+def _static_output_dir() -> Path:
+    """
+    静态 JSON 输出目录，可通过 STATIC_NEWS_OUTPUT_DIR 覆盖（容器部署时指向挂载卷）。
+    """
+    configured = os.getenv("STATIC_NEWS_OUTPUT_DIR", "").strip()
+    if configured:
+        return Path(configured)
+    return _project_root() / "frontend" / "public" / "data" / "news"
 
 
 def _attach_source_name(entries: list[dict], sources: list[dict]) -> list[dict]:
@@ -107,7 +125,12 @@ def _select_curated_items(items: list[dict], limit: int, now: datetime) -> list[
     return sorted(today_items, key=_curated_sort_key, reverse=True)[:limit]
 
 
-def _export_summarized_news_json(summarized_entries: list[dict], sources: list[dict], limit: int = 500) -> tuple[Path, int]:
+def _export_summarized_news_json(
+    summarized_entries: list[dict],
+    sources: list[dict],
+    limit: int = 500,
+    output_dir: Path | None = None,
+) -> tuple[Path, int]:
     """
     将摘要数据导出给前端静态模式读取。
     """
@@ -128,8 +151,7 @@ def _export_summarized_news_json(summarized_entries: list[dict], sources: list[d
         reverse=True,
     )
 
-    public_data_dir = _project_root() / "frontend" / "public" / "data"
-    category_dir = public_data_dir / "news"
+    category_dir = output_dir or _static_output_dir()
     category_dir.mkdir(parents=True, exist_ok=True)
     for old_file in category_dir.glob("*.json"):
         old_file.unlink()
@@ -267,4 +289,48 @@ def fetch_news_to_json(max_entries: int = 20, source_files: Sequence[str] | None
         **stats,
         "exported_count": exported_count,
         "output_path": str(output_path),
+    }
+
+
+def _news_item_to_payload(item: NewsItem) -> dict:
+    return {
+        "id": item.id,
+        "source": item.source or "",
+        "category": item.category or "",
+        "title": item.title or "",
+        "link": item.link or "",
+        "published_time": item.published_time or "",
+        "ai_summary": item.ai_summary or "",
+        "ai_tags": item.ai_tags or [],
+        "ai_importance": item.ai_importance or 3,
+    }
+
+
+def export_news_to_json_from_db(days: int = 7, limit: int = 500) -> dict:
+    """
+    从数据库导出前端静态 JSON，供自托管部署使用。
+    与 fetch_news_to_json 的区别是不重新抓取，只读取已入库的数据。
+    """
+    started_at = perf_counter()
+    session: Session = SessionLocal()
+    try:
+        rows = list_recent_news_items(session, days=days, limit=limit)
+        sources = list_news_categories(session)
+    finally:
+        session.close()
+
+    if not rows:
+        print("⚠️ 数据库中没有可导出的新闻，保留原有静态 JSON")
+        return {"exported_count": 0, "days": days, "output_dir": str(_static_output_dir())}
+
+    items = [_news_item_to_payload(row) for row in rows]
+    output_path, exported_count = _export_summarized_news_json(items, sources, limit=limit)
+
+    elapsed = perf_counter() - started_at
+    print(f"🎉 静态导出完成：导出 {exported_count} 条到 {output_path}，耗时 {elapsed:.1f}s")
+
+    return {
+        "exported_count": exported_count,
+        "days": days,
+        "output_dir": str(output_path.parent),
     }

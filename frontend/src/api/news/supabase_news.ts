@@ -1,5 +1,6 @@
 import type { CuratedNewsRequest, CuratedNewsResponse, NewsListRequest, NewsListResponse } from '@ai-rss/schema'
-import { supabase } from '@/utils/supabase'
+
+import { getSupabaseClient } from '@/utils/supabase'
 
 const NEWS_TABLE = 'public_news_items'
 
@@ -8,7 +9,7 @@ export const fetchSupabaseNewsList = async (params: NewsListRequest): Promise<Ne
   const limit = params.limit ?? 200
   const offset = params.offset ?? 0
 
-  let query = supabase
+  let query = getSupabaseClient()
     .from(NEWS_TABLE)
     .select('*', { count: 'exact' })
     .order('published_time', { ascending: false, nullsFirst: false })
@@ -36,7 +37,7 @@ export const fetchSupabaseCuratedNews = async (params: CuratedNewsRequest): Prom
   const limit = params.limit ?? 20
   const offset = params.offset ?? 0
 
-  const { data, count, error } = await supabase
+  const { data, count, error } = await getSupabaseClient()
     .from(NEWS_TABLE)
     .select('*', { count: 'exact' })
     .order('ai_importance', { ascending: false })

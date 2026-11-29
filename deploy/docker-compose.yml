@@ -1,0 +1,63 @@
+name: ai-rss
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-airss}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD 必须在 deploy/.env 中设置}
+      POSTGRES_DB: ${POSTGRES_DB:-airss}
+      TZ: Asia/Shanghai
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-airss} -d ${POSTGRES_DB:-airss}"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    networks:
+      - internal
+
+  worker:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.worker
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-airss}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-airss}
+      STATIC_NEWS_OUTPUT_DIR: /srv/data/news
+      TZ: Asia/Shanghai
+    volumes:
+      - ${AI_RSS_DATA_DIR:-/srv/ai-rss/data}:/srv/data
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - internal
+
+  web:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.web
+      args:
+        VITE_BASE_PATH: /ai-rss-web/
+        VITE_DATA_MODE: static
+        VITE_STATIC_NEWS_LIST_BASE_URL: /ai-rss-web/data/news
+    restart: unless-stopped
+    ports:
+      # 只监听本机，由宿主机 nginx 反代并终止 TLS
+      - "127.0.0.1:8080:80"
+    volumes:
+      - ${AI_RSS_DATA_DIR:-/srv/ai-rss/data}/news:/usr/share/nginx/html/data/news:ro
+    networks:
+      - internal
+
+volumes:
+  pgdata:
+
+networks:
+  internal:
+    driver: bridge
