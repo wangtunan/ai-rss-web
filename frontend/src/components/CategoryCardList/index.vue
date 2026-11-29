@@ -54,7 +54,7 @@
   }
 
   interface IEmits {
-    (e: 'loaded'): void
+    (e: 'loaded', items: NewsItem[]): void
   }
 
   const props = defineProps<IProps>()
@@ -76,7 +76,7 @@
         offset: 0,
       })
       items.value = result.items
-      emits('loaded')
+      emits('loaded', result.items)
     } catch (e) {
       error.value = e instanceof Error ? e.message : '未知错误'
       items.value = []

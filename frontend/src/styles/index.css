@@ -1,2 +1,22 @@
 @import '@/styles/transition.scss';
 @import '@/theme/theme.css';
+
+/* 主题切换：只保留「圆形揭示」，关掉 View Transitions 默认的交叉淡入，避免闪烁 */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 0;
+}
+
+::view-transition-new(root) {
+  z-index: 1;
+}
+
+/* 切换瞬间页面底色兜底，避免快照边缘透出白/黑 */
+html {
+  background: var(--bg);
+}

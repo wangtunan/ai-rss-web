@@ -8,7 +8,7 @@
       >
         <CategoryCardList
           :category="category"
-          @loaded="markUpdatedNow"
+          @loaded="markUpdatedFromItems"
         />
       </div>
     </TransitionGroup>
@@ -29,7 +29,7 @@
   // ======= 其它 =======
   import { NavType } from '@/types/nav'
 
-  const { categories, markUpdatedNow } = useNewsBoard()
+  const { categories, markUpdatedFromItems } = useNewsBoard()
   const navStore = useNavStore()
 
   const filteredCategories = computed(() => {

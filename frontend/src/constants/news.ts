@@ -57,10 +57,10 @@ export const COMMUNITY_CATEGORY_META: Record<string, CategoryMeta> = {
     icon: '/logo/v2ex.ico',
     belong_to: [NavType.Community],
   },
-  juejin: {
-    label: '掘金',
-    subtitle: '掘金',
-    icon: '/logo/juejin.png',
+  hupu: {
+    label: '虎扑步行街',
+    subtitle: '虎扑',
+    icon: '/logo/hupu.ico',
     belong_to: [NavType.Community],
   },
 }

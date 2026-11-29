@@ -1,12 +1,14 @@
 sources:
+  # 财联社：官网已无 RSS，用 RSSHub 的 /cls/telegraph 路由（公共实例，失效时换实例或换源）
   - name: 财联社
-    url: https://rsshub.rssforever.com/cls/telegraph
+    url: https://rsshub.ktachibana.party/cls/telegraph
     category: cls
 
   - name: 雪球
     url: https://xueqiu.com/hots/topic/rss
     category: xueqiu
-  
+
+  # 36氪：官网 /feed 现在返回 HTML 页面，改用 RSSHub 的 /36kr/newsflashes 路由
   - name: 36氪
-    url: https://36kr.com/feed
+    url: https://rsshub.rssforever.com/36kr/newsflashes
     category: 36kr

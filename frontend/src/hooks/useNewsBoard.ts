@@ -11,8 +11,10 @@ export type CategoryCardConfig = {
   belongTo: NavType[]
 }
 
+// 全局共享：顶栏与各页面读的是同一个更新时间，避免各自持有独立 ref
+const lastUpdated = ref('--')
+
 export const useNewsBoard = () => {
-  const lastUpdated = ref('--')
   const categories = computed<CategoryCardConfig[]>(() =>
     SORT_CATEGORY_KEYS.map((key) => {
       const meta = CATEGORY_META[key] ?? {
@@ -32,13 +34,19 @@ export const useNewsBoard = () => {
 
   const lastUpdatedLabel = computed(() => lastUpdated.value)
 
-  const markUpdatedNow = () => {
-    lastUpdated.value = new Date().toLocaleString('zh-CN', { hour12: false })
+  /** 用已加载数据里最新一条的发布时间作为「更新时间」 */
+  const markUpdatedFromItems = (items: { published_time?: string }[]) => {
+    for (const item of items) {
+      const published = (item.published_time ?? '').trim()
+      if (published && published > lastUpdated.value) {
+        lastUpdated.value = published
+      }
+    }
   }
 
   return {
     categories,
     lastUpdatedLabel,
-    markUpdatedNow,
+    markUpdatedFromItems,
   }
 }

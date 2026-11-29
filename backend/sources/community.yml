@@ -7,7 +7,13 @@ sources:
     url: https://rsshub.rssforever.com/v2ex/topics/hot
     category: v2ex
   
-  - name: 掘金
-    url: https://juejin.cn/rss
-    category: juejin
-  
+  # 掘金：官网 /rss 对机房 IP 返回反爬 HTML，暂时移除
+  # - name: 掘金
+  #   url: https://juejin.cn/rss
+  #   category: juejin
+
+  # 虎扑步行街：论坛没有 RSS，由后端按 HTML 解析（feed_service 的 hupu_bbs 类型）
+  - name: 虎扑步行街
+    url: https://bbs.hupu.com/bxj-postdate
+    category: hupu
+    type: hupu_bbs

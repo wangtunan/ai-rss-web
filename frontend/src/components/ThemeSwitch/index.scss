@@ -1,9 +1,10 @@
 .theme-switch {
   display: inline-flex;
+  flex: 0 0 auto;
   align-items: center;
   justify-content: center;
-  width: 2.9rem;
-  height: 1.62rem;
+  width: 2rem;
+  height: 2rem;
   padding: 0;
   border: 0;
   border-radius: 999px;
@@ -11,43 +12,13 @@
   color: color-mix(in oklab, var(--text), transparent 18%);
   cursor: pointer;
   transition:
-    transform 0.18s ease,
+    background 0.2s ease,
     color 0.18s ease,
-    background 0.2s ease;
-
-  &__track {
-    position: relative;
-    display: block;
-    width: 100%;
-    height: 100%;
-    border-radius: inherit;
-    background: color-mix(in oklab, var(--text-soft), transparent 82%);
-    transition:
-      background 0.2s ease,
-      box-shadow 0.2s ease;
-  }
-
-  &__thumb {
-    position: absolute;
-    top: 0.18rem;
-    left: 0.18rem;
-    display: grid;
-    place-items: center;
-    width: 1.26rem;
-    height: 1.26rem;
-    border-radius: 50%;
-    background: var(--surface);
-    color: var(--text);
-    transform: translateX(1.28rem);
-    transition:
-      transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
-      background 0.2s ease,
-      color 0.2s ease;
-  }
+    transform 0.18s ease;
 
   &__icon {
-    width: 0.78rem;
-    height: 0.78rem;
+    width: 1.04rem;
+    height: 1.04rem;
     fill: none;
     stroke: currentColor;
     stroke-linecap: round;
@@ -55,31 +26,20 @@
     stroke-width: 1.8;
   }
 
-  &:hover {
-    transform: translateY(-1px);
-    color: var(--text);
+  // 月亮用实心，16px 下比描边更容易辨认
+  &__icon--filled {
+    fill: currentColor;
+    stroke: none;
   }
 
-  &:hover .theme-switch__track {
-    background: color-mix(in oklab, var(--accent), transparent 76%);
+  &:hover {
+    background: color-mix(in oklab, var(--accent), transparent 90%);
+    color: var(--text);
+    transform: translateY(-1px);
   }
 
   &:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
   }
-
-  &--dark .theme-switch__track {
-    background: color-mix(in oklab, var(--accent), transparent 62%);
-  }
-
-  &--dark .theme-switch__thumb {
-    background: color-mix(in oklab, var(--bg), var(--surface) 18%);
-    color: var(--accent);
-    transform: translateX(0);
-  }
-}
-
-:root[data-theme='light'] .theme-switch {
-  background: transparent;
 }

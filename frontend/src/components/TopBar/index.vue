@@ -23,11 +23,13 @@
       <span
         class="top-bar__updated"
         tabindex="0"
+        :aria-label="`更新时间：${props.lastUpdated}`"
       >
         <svg class="top-bar__updated-icon" viewBox="0 0 24 24" aria-hidden="true">
           <circle cx="12" cy="12" r="8.5"></circle>
           <path d="M12 7.6v4.9l3.2 1.9"></path>
         </svg>
+        <span class="top-bar__updated-text">{{ updatedText }}</span>
         <span class="top-bar__updated-tooltip" role="tooltip">更新时间：{{ props.lastUpdated }}</span>
       </span>
       
@@ -44,12 +46,14 @@
         </svg>
       </a>
 
-      <ThemeSwitch :theme="props.theme" @toggle-theme="emits('toggleTheme')" />
+      <ThemeSwitch :theme="props.theme" @toggle-theme="emits('toggleTheme', $event)" />
     </div>
   </header>
 </template>
 
 <script setup lang="ts">
+  import { computed } from 'vue'
+
   import NavSwitch from '@/components/NavSwitch/index.vue'
   import ThemeSwitch from '@/components/ThemeSwitch/index.vue'
 
@@ -65,12 +69,21 @@
 
   interface IEmits {
     (e: 'changeNav', nav: NavType): void
-    (e: 'toggleTheme'): void
+    (e: 'toggleTheme', event: MouseEvent): void
   }
 
 
   const props = defineProps<IProps>()
   const emits = defineEmits<IEmits>()
+
+  // 常驻显示用短格式：2026-11-29 11:56:21 -> 11-29 11:56
+  const updatedText = computed(() => {
+    const raw = props.lastUpdated?.trim()
+    if (!raw || raw === '--') {
+      return '暂无更新'
+    }
+    return raw.length >= 16 ? raw.slice(5, 16) : raw
+  })
 </script>
 
 <style scoped src="./index.scss" lang="scss"></style>

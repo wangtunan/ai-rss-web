@@ -44,12 +44,11 @@
   // ======= 其它 =======
   import { fetchCuratedNewsPayload } from '@/api/news'
   import { CATEGORY_META } from '@/constants/news'
+  import { useNewsBoard } from '@/hooks/useNewsBoard'
   import type { NewsItem } from '@/types/news'
   import type { CuratedNavItem, CuratedSection, CuratedPeriod } from '@/types/curated'
 
-  const emit = defineEmits<{
-    loaded: []
-  }>()
+  const { markUpdatedFromItems } = useNewsBoard()
 
   const activePeriod = ref<CuratedPeriod>('today')
   const curatedListRef = ref<InstanceType<typeof CuratedList> | null>(null)
@@ -96,6 +95,7 @@
         offset: 0,
       })
       section.items = result.items
+      markUpdatedFromItems(result.items)
     } catch (e) {
       section.error = e instanceof Error ? e.message : '未知错误'
       section.items = []
@@ -106,7 +106,6 @@
 
   const loadAll = async () => {
     await Promise.all(sections.value.map((s) => loadSection(s)))
-    emit('loaded')
   }
 
   onMounted(loadAll)

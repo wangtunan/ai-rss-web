@@ -1,5 +1,6 @@
 python-dotenv
 feedparser
+beautifulsoup4
 openai
 pyyaml
 tzdata

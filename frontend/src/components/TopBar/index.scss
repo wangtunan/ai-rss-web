@@ -123,14 +123,22 @@
     align-items: center;
     justify-content: center;
     flex: 0 0 auto;
-    width: 2rem;
+    gap: 0.34rem;
     height: 2rem;
+    padding: 0 0.5rem;
     border-radius: 999px;
-    color: color-mix(in oklab, var(--text), transparent 22%);
+    color: color-mix(in oklab, var(--text), transparent 30%);
+    font-size: 0.72rem;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
     transition:
       background 0.2s ease,
       color 0.18s ease,
       transform 0.18s ease;
+  }
+
+  &__updated-text {
+    letter-spacing: 0.01em;
   }
 
   &__updated:hover {
@@ -275,6 +283,16 @@
       grid-column: auto;
       grid-row: auto;
       justify-self: stretch;
+    }
+
+    // 窄屏空间不足，退回「图标 + 悬停提示」
+    &__updated {
+      width: 2rem;
+      padding: 0;
+    }
+
+    &__updated-text {
+      display: none;
     }
   }
 }
