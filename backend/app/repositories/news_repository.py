@@ -163,3 +163,39 @@ def list_curated_news_items(
     )
 
     return items, total
+
+
+def list_recent_news_items(session: Session, *, days: int = 7, limit: int = 500) -> list[NewsItem]:
+    """
+    查询最近 N 天入库的新闻，用于导出前端静态 JSON。
+    """
+
+    cutoff = date.today() - timedelta(days=max(1, days))
+    safe_limit = max(1, min(limit, 1000))
+    date_key = func.substr(NewsItem.published_time, 1, 10)
+
+    return (
+        session.query(NewsItem)
+        .filter(NewsItem.ingest_date >= cutoff)
+        .order_by(
+            desc(date_key),
+            desc(NewsItem.ai_importance),
+            desc(NewsItem.id),
+        )
+        .limit(safe_limit)
+        .all()
+    )
+
+
+def list_news_categories(session: Session) -> list[dict]:
+    """
+    列出库中出现过的分类及其来源名称，静态导出按分类拆分文件时使用。
+    """
+
+    rows = (
+        session.query(NewsItem.category, func.min(NewsItem.source))
+        .group_by(NewsItem.category)
+        .all()
+    )
+
+    return [{"category": category, "name": name or category} for category, name in rows if category]

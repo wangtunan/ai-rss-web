@@ -1,0 +1,15 @@
+# 构建镜像时排除：依赖、产物、密钥、本地环境
+**/node_modules
+**/dist
+**/.venv
+**/__pycache__
+**/*.pyc
+**/.env
+**/.env.*
+.git
+.github
+docs
+cli
+mobile
+backend/data
+deploy/.env

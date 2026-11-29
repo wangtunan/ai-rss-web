@@ -55,6 +55,31 @@ def run_migrations_offline() -> None:
         context.run_migrations()
 
 
+def _ensure_supabase_roles(connection) -> None:
+    """
+    迁移脚本里的 GRANT 语句沿用了 Supabase 的 anon / authenticated 角色。
+    自托管的 Postgres 没有这两个角色，这里幂等创建，保证同一套迁移两边都能跑。
+    """
+    if connection.dialect.name != "postgresql":
+        return
+
+    connection.exec_driver_sql(
+        """
+        DO $$
+        BEGIN
+            IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
+                CREATE ROLE anon NOLOGIN NOINHERIT;
+            END IF;
+            IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
+                CREATE ROLE authenticated NOLOGIN NOINHERIT;
+            END IF;
+        END
+        $$;
+        """
+    )
+    connection.commit()
+
+
 def run_migrations_online() -> None:
     """Run migrations in 'online' mode.
 
@@ -68,6 +93,7 @@ def run_migrations_online() -> None:
     )
 
     with connectable.connect() as connection:
+        _ensure_supabase_roles(connection)
         context.configure(
             connection=connection, target_metadata=target_metadata
         )
