@@ -25,12 +25,29 @@ jobs:
           DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
         run: |
           set -euo pipefail
+
+          HOST="$(printf '%s' "${DEPLOY_HOST:-}" | tr -d '[:space:]')"
+          SSH_USER="$(printf '%s' "${DEPLOY_USER:-}" | tr -d '[:space:]')"
+
+          [ -n "$HOST" ] || { echo "::error::DEPLOY_HOST 为空，请在仓库 Secrets 中配置"; exit 1; }
+          [ -n "$SSH_USER" ] || { echo "::error::DEPLOY_USER 为空，请在仓库 Secrets 中配置"; exit 1; }
+          [ -n "${DEPLOY_SSH_KEY:-}" ] || { echo "::error::DEPLOY_SSH_KEY 为空，请在仓库 Secrets 中配置"; exit 1; }
+
+          echo "deploy target: $SSH_USER@$HOST"
+
           mkdir -p ~/.ssh
-          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          # Windows 剪贴板里的换行是 CRLF，OpenSSH 会解析失败，这里统一去掉 CR
+          printf '%s\n' "$DEPLOY_SSH_KEY" | tr -d '\r' > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
-          ssh-keyscan -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+
+          if ! ssh-keygen -y -f ~/.ssh/deploy_key >/dev/null 2>&1; then
+            echo "::error::DEPLOY_SSH_KEY 不是有效的 OpenSSH 私钥，请粘贴包含 BEGIN/END 的完整内容"
+            exit 1
+          fi
+
           ssh -i ~/.ssh/deploy_key -o BatchMode=yes -o IdentitiesOnly=yes \
-            "$DEPLOY_USER@$DEPLOY_HOST" 'bash -s' <<'REMOTE'
+            -o StrictHostKeyChecking=accept-new \
+            "$SSH_USER@$HOST" 'bash -s' <<'REMOTE'
           set -euo pipefail
           cd /srv/ai-rss/app
           echo "previous commit: $(git rev-parse --short HEAD)"
