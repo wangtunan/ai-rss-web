@@ -6,4 +6,6 @@ tzdata
 requests
 sqlalchemy
 alembic
+# psycopg2 用于 postgresql:// 连接串，psycopg(3) 用于 postgresql+psycopg:// 连接串
 psycopg2-binary
+psycopg[binary]
