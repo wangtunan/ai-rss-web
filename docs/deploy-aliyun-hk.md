@@ -227,6 +227,44 @@ sudo docker compose restart worker
 sudo docker compose logs -f --tail=100 worker web
 ```
 
+### 9.7 自动部署（GitHub Actions）
+
+`.github/workflows/deploy.yml`：合并到 `master` 后自动 SSH 到服务器发布。
+
+触发方式：
+
+| 方式 | 说明 |
+| --- | --- |
+| push 到 `master` | 默认自动发布 |
+| Actions 页面手动 Run workflow | 补发、重试 |
+| 提交信息含 `[skip deploy]` | 跳过发布 |
+| 只改 `docs/**` 或 `*.md` | 不触发 |
+
+仓库需要配置 3 个 Secrets（Settings → Secrets and variables → Actions）：
+
+| Secret | 值 |
+| --- | --- |
+| `DEPLOY_HOST` | 服务器公网 IP |
+| `DEPLOY_USER` | `ecs-user` |
+| `DEPLOY_SSH_KEY` | 部署私钥全文（含 `BEGIN/END` 行） |
+
+服务器端对应的公钥已加入 `ecs-user` 的 `~/.ssh/authorized_keys`。
+
+workflow 在服务器上执行的动作：
+
+```bash
+cd /srv/ai-rss/app
+git fetch --prune origin
+git reset --hard origin/master      # 以远端为准，忽略服务器上的临时改动
+cd deploy
+docker compose up -d --build
+curl -fsS http://127.0.0.1:8080/    # 健康检查，最多重试 60 秒，失败则任务标红
+```
+
+回滚：本地 `git revert <提交>` 后推送，CI 会发布回滚后的版本；或在 Actions 里对旧运行点 “Re-run all jobs”（会重新部署当前的 master，不能选旧提交，所以推荐 revert）。
+
+安全说明：这把部署密钥等同于 `ecs-user` 的 SSH 权限（该用户可用 docker 与 sudo）。建议给仓库开启分支保护，只允许 PR 合并到 `master`；密钥丢失时在服务器 `~/.ssh/authorized_keys` 删除对应行即可失效。
+
 ## 十、排障
 
 | 现象 | 排查 |
